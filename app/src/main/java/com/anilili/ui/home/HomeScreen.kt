@@ -840,10 +840,7 @@ private fun HeroCard(
     val device = LocalAppDeviceProfile.current
     val focusManager = LocalFocusManager.current
     val heroArt = if (glassEnabled(GlassSection.HOME)) remember { HazeState() } else null
-    val libraryEntries by LibraryStore.entries.collectAsState()
-    val isInMyList = remember(libraryEntries, media.id) {
-        libraryEntries.any { it.anilistId == media.id }
-    }
+    var isInMyList by remember(media.id) { mutableStateOf(false) }
     val accentRed = Color(0xFFE52D38)
 
     Box(
@@ -973,7 +970,7 @@ private fun HeroCard(
 
                 OutlinedButton(
                     onClick = {
-                        LibraryStore.toggleLibraryEntry(media)
+                        isInMyList = !isInMyList
                     },
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = Color.Black.copy(alpha = 0.35f),
