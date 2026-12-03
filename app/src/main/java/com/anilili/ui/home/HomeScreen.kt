@@ -1,16 +1,9 @@
 package com.anilili.ui.home
 
-
-
-
-
-import com.anilili.ui.theme.canvasColor
-import com.anilili.ui.theme.appCanvasFade
-import com.anilili.ui.theme.appCanvas
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,23 +37,17 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import com.anilili.data.settings.SettingsStore
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,7 +55,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -77,11 +64,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,7 +79,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -103,7 +89,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -111,30 +96,25 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
-import com.anilili.ui.tour.RegisterTourScroller
-import com.anilili.ui.tour.StartWhatsNewTourWhenSettled
-import com.anilili.ui.tour.TourTarget
-import com.anilili.ui.tour.tourTarget
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.anilili.R
+import com.anilili.data.AppGraph
 import com.anilili.data.auth.AccountService
 import com.anilili.data.library.HistoryEntry
 import com.anilili.data.library.LibraryStore
-import com.anilili.data.AppGraph
 import com.anilili.data.model.Media
+import com.anilili.data.settings.GlassSection
+import com.anilili.data.settings.SettingsStore
 import com.anilili.diagnostics.DiagnosticTrigger
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.DiagnosticsShareManager
@@ -160,18 +140,24 @@ import com.anilili.ui.components.ScrollAwareTopBar
 import com.anilili.ui.components.SeriesLogo
 import com.anilili.ui.components.ShrinkingTitle
 import com.anilili.ui.components.TvTopNavigationHeight
+import com.anilili.ui.components.backdropBlur
+import com.anilili.ui.components.backdropBlurAvailable
 import com.anilili.ui.components.chromeFade
+import com.anilili.ui.components.glassEnabled
 import com.anilili.ui.components.wideHeroArtwork
+import com.anilili.ui.dialogs.MidnightConfirmDialog
 import com.anilili.ui.search.SearchViewModel
+import com.anilili.ui.theme.appCanvas
+import com.anilili.ui.theme.appCanvasFade
+import com.anilili.ui.theme.canvasColor
+import com.anilili.ui.tour.RegisterTourScroller
+import com.anilili.ui.tour.StartWhatsNewTourWhenSettled
+import com.anilili.ui.tour.TourTarget
+import com.anilili.ui.tour.tourTarget
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.anilili.ui.components.backdropBlurAvailable
-import com.anilili.ui.components.backdropBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.HazeState
-import com.anilili.data.settings.GlassSection
-import com.anilili.ui.components.glassEnabled
-import com.anilili.ui.dialogs.MidnightConfirmDialog
 
 private const val HERO_AUTO_ADVANCE_MS = 7_000L
 
@@ -206,7 +192,7 @@ fun HomeScreen(
     val layout = remember(storedLayout, device.isTv) { HomeLayout.decode(storedLayout, device.isTv) }
     var arranging by rememberSaveable { mutableStateOf(false) }
     if (arranging) HomeLayoutDialog(onDismiss = { arranging = false })
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val diagnosticsScope = rememberCoroutineScope()
     var slowStartup by remember { mutableStateOf(false) }
     var diagnosticsMessage by remember { mutableStateOf<String?>(null) }
@@ -364,29 +350,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * Home's top chrome — wordmark, notifications, search, and the genre shortcuts under them — drawn
- * as a fade over the artwork rather than as a band above it.
- *
- * This is the television header brought to the phone. There, the bar has always been a gradient
- * laid over the hero: the mark stays legible because the fade is darkest exactly where the type
- * sits, and the artwork still runs unbroken to the top edge of the screen. The phone had the
- * opposite — an opaque background-coloured bar with a row of pills on the same flat black under it,
- * which spent about a sixth of the window before a single frame of the spotlight appeared and made
- * the hero read as a picture pasted into the page rather than as the page itself. §2.1: the content
- * is the hero, the chrome is what stays quiet.
- *
- * The block keeps bar and pills in one layer so [ScrollAwareTopBar] takes them away together.
- * Pinning the bar and letting the pills scroll reads as two things leaving at two speeds.
- *
- * The header uses the same transparent wordmark as television. Keeping it as one image prevents
- * the launcher mark and live type from drifting apart in size, weight, or spacing again.
- *
- * [overHero] is what keeps the fade honest. Off the hero, a backing in the page's own colour comes
- * up underneath and the bar goes back to being a bar — translucent chrome over a grid of posters is
- * illegible, not clean. It still lets its last stretch go to nothing, so the edge stays soft and
- * rows pass under it instead of being cut off by a line.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTopChrome(
@@ -428,10 +391,6 @@ private fun HomeTopChrome(
                         )
                     }
                 }
-                // Schedule, where search used to be. Search left the navigation capsule for a disc
-                // of its own beside it, and this is the space that freed up — Schedule is a view of
-                // what is airing, which is Home's subject, so it reads better hanging off Home than
-                // as a fifth destination in the bar.
                 val controlFocus2 = rememberFocusFill()
                 IconButton(
                     colors = controlFocus2.iconButtonColors(IconButtonDefaults.iconButtonColors()),
@@ -460,7 +419,7 @@ private fun StartupStillLoading(
 ) {
     Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            androidx.compose.material3.CircularProgressIndicator(
+            CircularProgressIndicator(
                 modifier = Modifier.size(44.dp),
                 strokeWidth = 3.dp,
             )
@@ -477,12 +436,18 @@ private fun StartupStillLoading(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val controlFocus3 = rememberFocusFill()
                 TextButton(
-                    colors = controlFocus3.buttonColors(ButtonDefaults.textButtonColors()),onClick = onRetry, modifier = Modifier.focusFill(controlFocus3, RoundedCornerShape(20.dp))) {
+                    colors = controlFocus3.buttonColors(ButtonDefaults.textButtonColors()),
+                    onClick = onRetry,
+                    modifier = Modifier.focusFill(controlFocus3, RoundedCornerShape(20.dp)),
+                ) {
                     Text("Retry")
                 }
                 val controlFocus4 = rememberFocusFill()
                 Button(
-                    colors = controlFocus4.buttonColors(ButtonDefaults.buttonColors()),onClick = onShareDiagnostics, modifier = Modifier.focusFill(controlFocus4, RoundedCornerShape(20.dp))) {
+                    colors = controlFocus4.buttonColors(ButtonDefaults.buttonColors()),
+                    onClick = onShareDiagnostics,
+                    modifier = Modifier.focusFill(controlFocus4, RoundedCornerShape(20.dp)),
+                ) {
                     Text("Send diagnostics")
                 }
             }
@@ -518,9 +483,6 @@ private fun HomeContent(
     val chromeBottomInset = LocalAppChromeBottomInset.current
     val continueFocusRequester = remember { FocusRequester() }
     val showContinue = HomeRow.CONTINUE in layout.visible && history.isNotEmpty()
-    // One rail at a time may be laid out as a grid, held by name so it survives a rotation. Letting
-    // several expand at once turns the feed into several screens of poster grid with a rail lost
-    // somewhere between them, which is the state the tabs existed to prevent.
     var expandedRail by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(data, history.size) {
@@ -532,10 +494,6 @@ private fun HomeContent(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val available = maxWidth - device.pagePadding * 2f
-        // Rails carry the poster at its own width rather than at a share of the window: a rail is
-        // read across, so the card only has to be legible, not to tile. The grid an expanded rail
-        // opens is what the column count is for, and it comes from the profile so Home lands on the
-        // same poster grid Search and Browse use instead of inventing a second one.
         val columns = if (device.isTv) 7 else device.posterColumns
         val cardWidth = if (device.isTv) {
             device.posterWidth
@@ -543,15 +501,9 @@ private fun HomeContent(
             minOf(device.posterWidth, available / 2.2f)
         }
 
-        // The hero starts at the very top of the window and wears the chrome's height as its own
-        // padding, so the artwork runs behind the fade instead of starting below it. Scroll padding
-        // is only reserved when there is no spotlight to run underneath — without that, a feed that
-        // came back without one would open with its first row already behind the wordmark.
         val spotlight = data.spotlight.take(6)
         val topOverlay = contentPadding.calculateTopPadding()
 
-        // The rows drawn right now, each with its LazyColumn key: shown, and with something in
-        // them. While a row is held, in the order the drag has made so far (see HomeRowDrag.kt).
         val drawnKeys = remember(layout, showContinue, personal, data) {
             HomeRow.entries.associateWith { row ->
                 when (row) {
@@ -571,8 +523,6 @@ private fun HomeContent(
         val shown = drag.order ?: layout
         val drawnRows = shown.visible.filter { drawnKeys[it] != null }
 
-        // What's new (ui/tour): starts once Home has settled, and scrolls the row a step points at
-        // to just below the top bar. Item 0 is the spotlight; the rows follow in drawn order.
         StartWhatsNewTourWhenSettled()
         val tourTopPx = with(LocalDensity.current) { (topOverlay + 12.dp).roundToPx() }
         RegisterTourScroller { target ->
@@ -609,19 +559,10 @@ private fun HomeContent(
                         },
                     )
                 }
-                // In the viewer's order (Settings → Arrange Home). Every catalogue list is a rail:
-                // three of them used to share one strip of tabs and a grid underneath, which meant
-                // two of the three were always invisible. Expand is what the tabs were for — it lays
-                // a single rail out as the same paged grid, so nothing reachable before is gone.
-                // Hold a row's title (or its handle) to drag the row to another place; see
-                // HomeRowDrag.kt. Rows animate their moves only while a drag is on, so loading and
-                // expanding behave exactly as they did.
                 drawnRows.forEach { row ->
                     val key = drawnKeys.getValue(row)!!
                     item(key = key) {
                         val handle = Modifier.homeRowDragHandle(drag, row, key, layout, drawnRows)
-                            // The first row's title line, handle and all, is what the tour's
-                            // "Make Home yours" step points at.
                             .then(if (row == drawnRows.first()) Modifier.tourTarget(TourTarget.ROW_HANDLE) else Modifier)
                         Box(
                             Modifier
@@ -707,11 +648,6 @@ private fun HomeContent(
     }
 }
 
-/**
- * Genre shortcuts pinned to the top of the home feed, one horizontally scrolling line. "All"
- * (null genre) returns to the unfiltered browse tab; every other pill opens Search with that
- * genre pre-applied, mirroring the studio-navigation pattern.
- */
 @Composable
 private fun GenrePillRow(
     onGenreClick: (String?) -> Unit,
@@ -733,27 +669,22 @@ private fun GenrePillRow(
     }
 }
 
-/**
- * One genre shortcut.
- *
- * The unselected fill is smoked glass rather than [MaterialTheme.colorScheme.surface]: these pills
- * no longer sit on flat background, they sit on whatever the spotlight happens to be showing, and
- * an opaque surface chip over cover art reads as a hole punched in the picture. The type is white
- * for the same reason — `onSurfaceVariant` is mixed for a dark panel behind it and greys out over a
- * bright frame. Purple still means selected, per §2.2, and keeps its solid fill, so the chosen pill
- * is the one thing in the row that is not translucent.
- */
 @Composable
-private fun GenrePill(label: String, highlighted: Boolean, onClick: () -> Unit, backdrop: HazeState? = null) {
+private fun GenrePill(
+    label: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    backdrop: HazeState? = null,
+) {
     val shape = RoundedCornerShape(50)
-    // Frosted on Android 12+: the blur does the separating the heavier smoke did, so the tint over
-    // it can be lighter and more of the spotlight's colour comes through.
     val frosted = !highlighted && backdrop != null && backdropBlurAvailable
     val fillFocus1 = rememberFocusFill()
     Text(
         label,
         style = MaterialTheme.typography.labelLarge,
-        color = fillFocus1.content(if (highlighted) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = .92f)),
+        color = fillFocus1.content(
+            if (highlighted) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = .92f),
+        ),
         fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
         modifier = Modifier
             .focusFill(fillFocus1, shape)
@@ -778,14 +709,6 @@ private fun GenrePill(label: String, highlighted: Boolean, onClick: () -> Unit, 
     )
 }
 
-/**
- * The spotlight carousel.
- *
- * [topInset] is the height of the chrome the hero runs beneath on the phone. It is added to the hero
- * rather than taken out of it: the artwork gains that much height so the title block underneath
- * keeps the room it had, and the corner pills are pushed clear of the genre row so nothing lands on
- * top of anything. Passing 0 leaves the hero exactly as it was, which is what the television gets.
- */
 @Composable
 private fun HeroPager(
     items: List<Media>,
@@ -805,12 +728,6 @@ private fun HeroPager(
         device.isTv -> 420.dp
         device.isExpanded -> 360.dp
         device.isTablet -> 320.dp
-        // Fifteen per cent taller than the 270dp this used to be, counted across the hero as a
-        // whole — the chrome inset is part of what a viewer sees as the spotlight, so the extra
-        // goes on top of the pair. The height is what decides how much of the cover survives:
-        // a portrait cover fills this box by its width and is trimmed top and bottom, so every dp
-        // added here is artwork kept rather than cut. At 270dp it lost a fifth of its height; at
-        // this it loses about a ninth.
         else -> 334.dp
     }
     if (device.isTv) {
@@ -826,9 +743,6 @@ private fun HeroPager(
             pagerState.animateScrollToPage(nextHeroPage(pagerState.settledPage, items.size))
         }
     }
-    // The series' logos in place of the typed titles, as on the title page and the desktop app's
-    // spotlight. Every slide's is asked for up front, one at a time, so swiping on does not swap a
-    // title for art while it is being read; a null is "looked, none" and keeps the typed title.
     val showSeriesLogos by SettingsStore.showSeriesLogos.collectAsState()
     val heroLogos = remember { mutableStateMapOf<Int, String?>() }
     LaunchedEffect(heroIds, showSeriesLogos) {
@@ -865,8 +779,6 @@ private fun HeroPager(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-                // Compose only the adjacent page. AsyncImage then requests at the actual hero
-                // constraints instead of an eager preload downloading three original-size files.
                 beyondViewportPageCount = 1,
                 key = { page -> items[page].id },
             ) { page ->
@@ -927,16 +839,17 @@ private fun HeroCard(
 ) {
     val device = LocalAppDeviceProfile.current
     val focusManager = LocalFocusManager.current
-    // The corner pills frost this page's own artwork rather than the feed: the hero is inside the
-    // feed's source, and an effect drawing the source it sits in would sample itself.
     val heroArt = if (glassEnabled(GlassSection.HOME)) remember { HazeState() } else null
+    val libraryEntries by LibraryStore.entries.collectAsState()
+    val isInMyList = remember(libraryEntries, media.id) {
+        libraryEntries.any { it.anilistId == media.id }
+    }
+    val accentRed = Color(0xFFE52D38)
+
     Box(
         Modifier
             .fillMaxSize()
             .onFocusChanged { if (device.isTv) onFocusChanged(it.isFocused) }
-            // The spotlight used to carry two buttons, and they were what a remote landed on and
-            // steered from. With the artwork itself as the only target, its own key handler has to
-            // do the steering the buttons did — otherwise Left, Right and Down all leave the hero.
             .onPreviewKeyEvent { event ->
                 if (!device.isTv || event.type != KeyEventType.KeyDown) {
                     return@onPreviewKeyEvent false
@@ -960,8 +873,6 @@ private fun HeroCard(
                         } else {
                             false
                         }
-                    // Returning false hands the press back to Compose's own spatial search rather
-                    // than swallowing it, so a hand-off that cannot land still moves focus.
                     Key.DirectionDown ->
                         onMoveDown?.invoke() == true || focusManager.moveFocus(FocusDirection.Down)
                     else -> false
@@ -977,67 +888,30 @@ private fun HeroCard(
             Box(
                 Modifier.fillMaxSize().appCanvasFade { canvas ->
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(.30f),
-                        0.42f to Color.Black.copy(.12f),
-                        0.72f to Color.Black.copy(.45f),
+                        0.0f to Color.Black.copy(.35f),
+                        0.45f to Color.Black.copy(.15f),
+                        0.75f to canvas.copy(alpha = .82f),
                         1f to canvas,
                     )
                 },
             )
         }
 
-        // Top corners: airing countdown on the left, pager position on the right — below whatever
-        // chrome is fading over the top of the artwork.
-        Row(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .padding(top = topInset)
-                .padding(horizontal = device.pagePadding, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            heroCountdownLabel(media)?.let { label ->
-                HeroPill(backdrop = heroArt) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Text(label, Modifier.padding(start = 5.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                }
-            } ?: Spacer(Modifier)
-            if (pageCount > 1) {
-                HeroPill(backdrop = heroArt) {
-                    Text("${pageIndex + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        " / $pageCount",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(.7f),
-                    )
-                }
-            }
-        }
-
-        // Centered content block: metadata strip, big title, genres. It sits lower than it used to
-        // because the buttons it used to stand on are gone — with nothing below it, keeping the old
-        // 26dp would have left it floating above an empty foot of artwork. The remaining clearance
-        // is what the pager dots need underneath.
         Column(
             Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(if (device.isExpanded) 0.8f else 1f)
+                .align(Alignment.BottomStart)
+                .fillMaxWidth(if (device.isExpanded) 0.72f else 0.94f)
                 .padding(horizontal = device.pagePadding)
-                .padding(top = 26.dp, bottom = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(bottom = 26.dp),
+            horizontalAlignment = Alignment.Start,
         ) {
-            HeroMetaRow(media)
-            // A fixed box about the height of the two title lines it replaces, so the genre pill
-            // does not jump while the logo decodes; centred, like the title.
             SeriesLogo(
                 url = logo,
                 contentDescription = media.title.preferred,
-                alignment = Alignment.Center,
+                alignment = Alignment.CenterStart,
                 modifier = Modifier
-                    .padding(top = 10.dp)
-                    .fillMaxWidth(if (device.isExpanded) 0.6f else 0.82f)
-                    .height(if (device.isTv || device.isExpanded) 88.dp else 72.dp),
+                    .fillMaxWidth(if (device.isExpanded) 0.55f else 0.75f)
+                    .height(if (device.isTv || device.isExpanded) 78.dp else 56.dp),
             ) {
                 ShrinkingTitle(
                     text = media.title.preferred,
@@ -1045,46 +919,90 @@ private fun HeroCard(
                         if (device.isTv || device.isExpanded) {
                             MaterialTheme.typography.displaySmall
                         } else {
-                            MaterialTheme.typography.headlineMedium
+                            MaterialTheme.typography.headlineSmall
                         }
                     ).copy(
-                        fontWeight = FontWeight.Black,
-                        textAlign = TextAlign.Center,
-                        lineHeight = if (device.isTv || device.isExpanded) 42.sp else 34.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                        lineHeight = if (device.isTv || device.isExpanded) 42.sp else 30.sp,
                     ),
                     color = Color.White,
                     maxLines = 2,
-                    modifier = Modifier.padding(top = 10.dp),
                 )
             }
-            val genreLabel = media.genres.take(3).joinToString("  ·  ")
+
+            val genreLabel = media.genres.take(4).joinToString(", ")
             if (genreLabel.isNotBlank()) {
-                HeroPill(Modifier.padding(top = 12.dp), backdrop = heroArt) {
-                    Text(genreLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                Text(
+                    text = genreLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.padding(top = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Button(
+                    onClick = { onAnimeClick(media.id) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentRed,
+                        contentColor = Color.White,
+                    ),
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                    modifier = Modifier.height(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Play",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        LibraryStore.toggleLibraryEntry(media)
+                    },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.35f),
+                        contentColor = Color.White,
+                    ),
+                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier.height(40.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isInMyList) Icons.Default.Check else Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (isInMyList) "Added" else "My List",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
         }
     }
 }
 
-/**
- * How wide the sharp banner band is relative to its own height.
- *
- * AniList banners are 1900x400, so 3:1 crops a third of the width off the sides and — on a phone
- * about 411dp wide at three times density — asks for a band 411px tall from a 400px source, which
- * is a scale of roughly 1.0. Going any taller starts magnifying the banner again for no more
- * detail; going wider leaves a strip too thin to read as artwork inside the hero.
- */
 private const val HERO_BANNER_ASPECT = 3f
 
-/**
- * Dissolves the top and bottom edges of the sharp band into the blurred fill behind it.
- *
- * Without this the band ends on a hard horizontal line across the screen. The two layers are the
- * same picture at different crops, so they cannot be registered against each other — but the fill
- * is blurred past the point of holding any structure, so the overlap reads as colour rather than a
- * doubled image.
- */
 private val HERO_BANNER_FADE = Brush.verticalGradient(
     0f to Color.Transparent,
     0.09f to Color.Black,
@@ -1092,22 +1010,6 @@ private val HERO_BANNER_FADE = Brush.verticalGradient(
     1f to Color.Transparent,
 )
 
-/**
- * The hero artwork: the cover filling a phone's box, a banner where the box is genuinely landscape.
- *
- * A phone hero is the 270dp of artwork plus every bit of the chrome it runs beneath, which makes it
- * close to square. Filling that with a banner meant scaling a 1900x400 source about three times up
- * and keeping a fifth of its width, which is why a spotlight title looked like a soft, over-zoomed
- * detail of its own key art. The cover is the far better fit for a shape like that: it is the same
- * portrait art the rest of the feed is made of, a box this tall takes only about an eighth off its
- * top and bottom, and at 1500px wide it is scaled *down* to fill rather than up.
- *
- * A tablet or television box really is landscape, so those keep the banner — and there the banner is
- * not asked to cover anything either. It is drawn at its own scale in a band under the chrome with a
- * cheap, heavily blurred copy of itself filling the box behind. Only that fill is magnified, and the
- * fill is blur. [Modifier.blur] does nothing below API 31, where it degrades to a plain crop with
- * the sharp band still on top of it.
- */
 @Composable
 private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifier) {
     val device = LocalAppDeviceProfile.current
@@ -1118,15 +1020,10 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
             contentDescription = null,
             modifier = modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
-            // Centred, so the crop takes an even slice off the top and the bottom rather than
-            // beheading the artwork at one end.
             alignment = Alignment.Center,
         )
         return
     }
-    // Never the trailer frame: YouTube's hqdefault is 480x360, so a hero magnifies it several times
-    // over into an unrecognisable close-up — the television dropped it for that reason. A large box
-    // with no banner falls back to covering with the cover, which is what it did before.
     val banner = media.wideHeroArtwork()
     if (banner == null) {
         AsyncImage(
@@ -1145,13 +1042,9 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                // Under the chrome rather than behind it. Starting at the top would put the band's
-                // best part beneath the app bar and force the crop back up to cover the inset.
                 .padding(top = topInset)
                 .fillMaxWidth()
                 .aspectRatio(HERO_BANNER_ASPECT)
-                // The mask erases pixels the band has already drawn, so it needs a layer of its own
-                // to erase from — otherwise DstIn punches through the blurred fill as well.
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -1162,18 +1055,6 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
     }
 }
 
-/**
- * The blurred wash that fills the hero box behind whichever artwork is drawn whole on top of it.
- *
- * Requested deliberately small: it is about to be blurred past recognition, so decoding it at hero
- * size would be a second full bitmap bought for nothing. This is the only layer that gets magnified,
- * and magnifying blur costs nothing to look at.
- *
- * The overscale below draws outside the node, and a pager does not clip its pages — only its own
- * viewport — so the page waiting off-screen spilled a seventh of this wash back over the page on
- * screen, as a strip down the right-hand edge painted on top of its pager pill. Every caller has to
- * clip its own bounds.
- */
 @Composable
 private fun HeroAmbientFill(url: String, width: Int, height: Int) {
     val context = LocalContext.current
@@ -1189,7 +1070,6 @@ private fun HeroAmbientFill(url: String, width: Int, height: Int) {
         contentDescription = null,
         modifier = Modifier
             .fillMaxSize()
-            // The overscale hides the transparent margin a blur leaves around its own edges.
             .graphicsLayer {
                 scaleX = 1.14f
                 scaleY = 1.14f
@@ -1199,10 +1079,6 @@ private fun HeroAmbientFill(url: String, width: Int, height: Int) {
     )
 }
 
-/** Warm gold accent for the hero's star-rating icon; the title itself stays white. */
-private val HERO_STAR_COLOR = Color(0xFFEFC66B)
-
-/** A translucent rounded chip used for the hero's corner pills, genre tag, and metadata frame. */
 @Composable
 private fun HeroPill(
     modifier: Modifier = Modifier,
@@ -1221,87 +1097,9 @@ private fun HeroPill(
     )
 }
 
-/** One entry of the hero metadata strip: optional leading icon (its own tint) plus a label. */
-private data class HeroMetaCell(val icon: ImageVector?, val text: String, val iconTint: Color? = null)
-
-/** Centered format / episodes / score / runtime strip, each present only when known. */
-@Composable
-private fun HeroMetaRow(media: Media) {
-    val cells = buildList {
-        media.format?.let { add(HeroMetaCell(icon = null, text = heroFormatLabel(it))) }
-        // For an airing show the CC count is what's actually out, not the season's planned total.
-        val airedEpisodes = media.nextAiringEpisode?.episode?.minus(1) ?: media.episodes
-        airedEpisodes?.takeIf { it > 0 }?.let { add(HeroMetaCell(Icons.Default.ClosedCaption, "$it")) }
-        media.averageScore?.takeIf { it > 0 }?.let {
-            add(HeroMetaCell(Icons.Default.Star, "$it", iconTint = HERO_STAR_COLOR))
-        }
-        media.duration?.takeIf { it > 0 }?.let { add(HeroMetaCell(Icons.Default.Schedule, "$it mins")) }
-    }
-    if (cells.isEmpty()) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        cells.forEachIndexed { index, cell ->
-            if (index > 0) {
-                Text(
-                    "•",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(.45f),
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                cell.icon?.let { icon ->
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        modifier = Modifier.padding(end = 3.dp).size(15.dp),
-                        tint = cell.iconTint ?: LocalContentColor.current,
-                    )
-                }
-                Text(cell.text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-private fun heroFormatLabel(format: String): String = when (format) {
-    "TV" -> "TV"
-    "TV_SHORT" -> "TV Short"
-    "MOVIE" -> "Movie"
-    "SPECIAL" -> "Special"
-    "OVA" -> "OVA"
-    "ONA" -> "ONA"
-    "MUSIC" -> "Music"
-    else -> format.replaceFirstChar { it.uppercase() }
-}
-
-/**
- * "EP 4 · 5D 8H"-style countdown for a title with a scheduled next episode, or null when nothing
- * is airing. Coarse by design — the biggest two non-zero units (days/hours, or hours/minutes) are
- * enough for a spotlight and read cleanly at a glance.
- */
-private fun heroCountdownLabel(media: Media): String? {
-    val next = media.nextAiringEpisode ?: return null
-    val episode = next.episode ?: return null
-    val seconds = next.timeUntilAiring?.takeIf { it > 0 } ?: return "EP $episode SOON"
-    val days = seconds / 86_400
-    val hours = (seconds % 86_400) / 3_600
-    val minutes = (seconds % 3_600) / 60
-    val time = when {
-        days > 0 -> "${days}D ${hours}H"
-        hours > 0 -> "${hours}H ${minutes}M"
-        else -> "${minutes}M"
-    }
-    return "EP $episode  $time"
-}
 internal fun nextHeroPage(currentPage: Int, pageCount: Int): Int =
     if (pageCount <= 1) 0 else (currentPage.coerceIn(0, pageCount - 1) + 1) % pageCount
 
-/**
- * The page a Left or Right press lands on, wrapping either way.
- *
- * Separate from [nextHeroPage] only because it takes a direction; a remote held on Left at the
- * first slide should reach the last one rather than stop, the same as holding Right at the end.
- */
 internal fun slideHeroPage(currentPage: Int, pageCount: Int, step: Int): Int =
     if (pageCount <= 1) {
         0
@@ -1310,15 +1108,9 @@ internal fun slideHeroPage(currentPage: Int, pageCount: Int, step: Int): Int =
         (((from + step) % pageCount) + pageCount) % pageCount
     }
 
-/**
- * A rail's title line. With a [dragHandle], the whole line — title, the space after it and the
- * handle icon at its end — is one place to hold the row and drag it (see [homeRowDragHandle]); the
- * icon is what says it can be done.
- */
 @Composable
 private fun RailTitle(title: String, dragHandle: Modifier?, modifier: Modifier = Modifier) {
     Row(
-        // A finger-sized target when it can be held; otherwise exactly the title, as before.
         modifier = modifier.then(if (dragHandle != null) Modifier.heightIn(min = 40.dp).then(dragHandle) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1326,8 +1118,6 @@ private fun RailTitle(title: String, dragHandle: Modifier?, modifier: Modifier =
             title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            // All the width the handle leaves, so the title keeps one line and the space after a
-            // short one is still something to hold.
             modifier = if (dragHandle != null) Modifier.weight(1f) else Modifier,
         )
         if (dragHandle != null) {
@@ -1353,7 +1143,6 @@ private fun MediaRail(
     onLoadMore: (() -> Unit)? = null,
     columns: Int = 3,
     gridSpacing: Dp = 9.dp,
-    /** Hold-to-drag on the title and the handle; see [homeRowDragHandle]. Null draws neither. */
     dragHandle: Modifier? = null,
 ) {
     val device = LocalAppDeviceProfile.current
@@ -1432,9 +1221,6 @@ private fun MediaRail(
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }
-                            // Follows the rail's own title: this is a generic rail, and hardcoding
-                            // one section's name here is what made it read "Trending" after the
-                            // rail started showing something else.
                             Text(
                                 if (isLoadingMore) "Loading…" else "Load More $title",
                                 fontWeight = FontWeight.Bold,
@@ -1498,15 +1284,6 @@ private fun MediaRail(
     }
 }
 
-/**
- * The Continue Watching row's scroll state, kept at the start when a title arrives at the front.
- *
- * A lazy row holds on to the card it is showing when items are added before it, which is right for a
- * list being read and wrong here: a row coming back once its episode is out — or one played on
- * another device — goes in at the front, and the row kept showing the card that used to be first,
- * with the new one just past the left edge where nobody would think to look. So a viewer who was at
- * the start stays at the start. One scrolled along the row is left where they are.
- */
 @Composable
 internal fun rememberContinueRailState(
     leadId: Int?,
@@ -1518,8 +1295,6 @@ internal fun rememberContinueRailState(
         val previous = shownLead
         shownLead = leadId
         if (previous == null || previous == latestLead) return@LaunchedEffect
-        // Either the row has not been measured since the change (still at 0) or it has and moved to
-        // keep the old lead in view; both mean the viewer was at the start.
         val atStart = state.firstVisibleItemScrollOffset == 0 &&
             (state.firstVisibleItemIndex == 0 ||
                 state.layoutInfo.visibleItemsInfo.firstOrNull()?.key == previous)
@@ -1547,8 +1322,6 @@ private fun ContinueRail(
             onOpenDetails = { onOpenDetails(entry) },
         )
     }
-    // The card's ✕ sits beside its Info button and over the thumbnail that resumes the episode, so
-    // a tap that lands a little wide took the title off the row with no way back to it. Asked first.
     var removingEntry by remember { mutableStateOf<HistoryEntry?>(null) }
     removingEntry?.let { entry ->
         MidnightConfirmDialog(
@@ -1594,8 +1367,6 @@ private fun ContinueRail(
                     Modifier
                         .width(cardWidth)
                         .then(if (index == 0) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
-                        // The episode line below sits on the card's bottom edge; a fully rounded
-                        // highlight clips its first letter away.
                         .focusHighlight(CaptionedCardShape)
                         .combinedClickable(
                             onClickLabel = "Resume ${entry.title}",
@@ -1605,18 +1376,12 @@ private fun ContinueRail(
                         ),
                 ) {
                     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        // Each card frosts its own thumbnail under its corner buttons: a source
-                        // this small is cheap to record, and the buttons never need the feed.
                         val thumbnail = if (homeGlass) remember { HazeState() } else null
                         Box(Modifier.fillMaxSize().then(if (thumbnail != null) Modifier.hazeSource(thumbnail) else Modifier)) {
                             AsyncImage(model = entry.cover, contentDescription = "Resume ${entry.title}", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             Box(Modifier.fillMaxSize().background(Color.Black.copy(.3f)))
                         }
                         Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
-                        // The two things anyone actually does to a Continue Watching card, on the
-                        // card. They were reachable only behind a long press, which is a gesture
-                        // nothing on this screen advertises and most viewers never tried; the
-                        // menu stays for moving a title between lists, which needs a list to pick.
                         Row(
                             Modifier.align(Alignment.TopStart).fillMaxWidth().padding(5.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1645,4 +1410,3 @@ private fun ContinueRail(
         }
     }
 }
-
