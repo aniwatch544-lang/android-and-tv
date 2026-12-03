@@ -1,4 +1,4 @@
-Name: Android CI
+name: Android CI
 
 on:
   pull_request:
@@ -115,3 +115,4 @@ jobs:
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: ignore
           retention-days: 7
+
