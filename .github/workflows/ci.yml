@@ -115,4 +115,3 @@ jobs:
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: ignore
           retention-days: 7
-
