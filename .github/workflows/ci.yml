@@ -1,4 +1,4 @@
-name: Android CI
+Name: Android CI
 
 on:
   pull_request:
@@ -107,3 +107,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload debug APK artifact
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anilili-${{ matrix.form }}-debug-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
